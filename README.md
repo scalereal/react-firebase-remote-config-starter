@@ -1,75 +1,154 @@
-# React + TypeScript + Vite
+# React Firebase Remote Config Starter
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern React + Vite starter project with Firebase Remote Config integration for dynamic feature management and configuration.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Firebase Remote Config Integration**: Seamless integration with Firebase Remote Config for dynamic configuration management
+- **Feature Flags**: Toggle features remotely without deployment (dark mode, notifications, offline mode)
+- **API Configuration**: Manage API endpoints and settings remotely
+- **Real-time Updates**: Automatic config updates with optional component reloads
+- **Type Safety**: TypeScript interfaces for configuration values
+- **Environment Overrides**: Development environment variable overrides
+- **Modern Stack**: React 19, Vite, TypeScript, and Firebase
 
-## React Compiler
+## Quick Start
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+### Prerequisites
 
-Note: This will impact Vite dev & build performances.
+- Firebase project with Remote Config enabled
+- Node.js 18+ installed
 
-## Expanding the ESLint configuration
+### Installation
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd react-firebase-remote-config-starter
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+2. Install dependencies:
+```bash
+pnpm install
 ```
+
+3. Set up Firebase configuration:
+   - Copy `.env.example` to `.env.local`
+   - Add your Firebase configuration values
+
+4. Start the development server:
+```bash
+pnpm dev
+```
+
+## Firebase Configuration
+
+### Environment Variables
+
+Create a `.env.local` file with your Firebase configuration:
+
+```env
+VITE_FIREBASE_API_KEY=your-api-key
+VITE_FIREBASE_AUTH_DOMAIN=your-auth-domain
+VITE_FIREBASE_PROJECT_ID=your-project-id
+VITE_FIREBASE_STORAGE_BUCKET=your-storage-bucket
+VITE_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
+VITE_FIREBASE_APP_ID=your-app-id
+```
+
+### Firebase Setup
+
+1. Create a Firebase project at [firebase.google.com](https://firebase.google.com)
+2. Enable Remote Config in your project settings
+3. Add your web app to the project
+4. Copy the configuration values to your `.env.local` file
+
+## Usage
+
+### Basic Usage
+
+The project provides a React hook for easy integration:
+
+```tsx
+import { useRemoteConfig } from &#39;./hooks/useRemoteConfig&#39;;
+
+function MyComponent() {
+  const { isLoading, isReady, error, getConfig } = useRemoteConfig();
+
+  if (isLoading) return <div>Loading...</div>;
+  if (error) return <div>Error: {error.message}</div>;
+
+  const apiUrl = getConfig(&#39;api_base_url&#39;);
+  const enableDarkMode = getConfig(&#39;enable_dark_mode&#39;);
+
+  return (
+    <div>
+      <p>API URL: {apiUrl}</p>
+      <p>Dark mode enabled: {enableDarkMode ? &#39;Yes&#39; : &#39;No&#39;}</p>
+    </div>
+  );
+}
+```
+
+### Available Configuration Options
+
+#### Backend Configuration
+- `api_base_url`: Base URL for API requests (string)
+- `api_timeout_ms`: API request timeout in milliseconds (number)
+
+#### Feature Flags
+- `enable_dark_mode`: Enable dark mode feature (boolean)
+- `enable_notifications`: Enable notifications feature (boolean)
+- `enable_offline_mode`: Enable offline mode feature (boolean)
+
+### Environment Overrides
+
+You can override specific configuration values using environment variables:
+
+```env
+VITE_OVERRIDE_API_BASE_URL=https://dev-api.example.com
+VITE_OVERRIDE_ENABLE_DARK_MODE=true
+```
+
+### Development Features
+
+- **Automatic Reload**: When `api_base_url` changes, the app automatically reloads
+- **Feature Toggles**: Enable all features in development with `VITE_ENABLE_ALL_FEATURES=true`
+- **Type Safety**: TypeScript interfaces ensure correct configuration usage
+
+## Project Structure
+
+```
+src/
+├── config/
+│   └── defaultRemoteConfig.ts  # Default configuration and TypeScript interfaces
+├── hooks/
+│   └── useRemoteConfig.ts      # React hook for Remote Config
+├── utils/
+│   ├── firebase.ts             # Firebase initialization
+│   └── remoteConfig.ts         # Remote Config utilities
+└── App.tsx                     # Main application component
+```
+
+## Commands
+
+- `pnpm dev`: Start development server
+- `pnpm build`: Build for production
+- `pnpm lint`: Run ESLint
+- `pnpm preview`: Preview production build
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests if applicable
+5. Submit a pull request
+
+## License
+
+This project is open source and available under the [MIT License](LICENSE).
+
+## Support
+
+For support and questions, please open an issue in the repository.
