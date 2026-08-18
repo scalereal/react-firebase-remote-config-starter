@@ -19,6 +19,8 @@ let remoteConfig: RemoteConfig | null = null;
 
 let initializationPromise: Promise<void> | null = null;
 
+let customSignalsPromise: Promise<void> | null = null;
+
 let unsubscribeConfigUpdate: (() => void) | null = null;
 
 type ConfigUpdateCallback = () => void;
@@ -31,6 +33,17 @@ const SERIALIZED_DEFAULT_CONFIG: Record<string, string | number | boolean> =
       Array.isArray(value) ? JSON.stringify(value) : value,
     ]),
   );
+
+// Vite statically replaces import.meta.env at build time, so env vars must be
+// accessed with full static keys (dynamic access like import.meta.env[key]
+// does not work in production). Look up overrides by key against this map.
+const ENV_OVERRIDES: Partial<Record<RemoteConfigKey, string>> = {
+  api_base_url: import.meta.env.VITE_OVERRIDE_API_BASE_URL,
+  api_timeout_ms: import.meta.env.VITE_OVERRIDE_API_TIMEOUT_MS,
+  enable_dark_mode: import.meta.env.VITE_OVERRIDE_ENABLE_DARK_MODE,
+  enable_notifications: import.meta.env.VITE_OVERRIDE_ENABLE_NOTIFICATIONS,
+  enable_offline_mode: import.meta.env.VITE_OVERRIDE_ENABLE_OFFLINE_MODE,
+};
 
 const initializeRemoteConfigInstance = (): RemoteConfig | null => {
   if (!app) {
@@ -48,7 +61,11 @@ const initializeRemoteConfigInstance = (): RemoteConfig | null => {
 
     // Set custom signals for targeting
     const environment = import.meta.env.VITE_APP_ENV || "dev";
-    setCustomSignals(remoteConfig, { environment });
+    customSignalsPromise = setCustomSignals(remoteConfig, { environment }).catch(
+      (error) => {
+        console.error("Error setting custom signals:", error);
+      },
+    );
 
     return remoteConfig;
   } catch (error) {
@@ -63,8 +80,8 @@ export const ensureRemoteConfigReady = async (): Promise<void> => {
       const config = initializeRemoteConfigInstance();
       if (!config) return;
 
+      await customSignalsPromise;
       await ensureInitialized(config);
-      await fetchAndActivate(config);
     })();
   }
 
@@ -126,8 +143,7 @@ export function getConfig<K extends RemoteConfigKey>(
 
   // Check for environment variable override for specific key
   // Keeping this as it's still useful for non-boolean values or specific overrides
-  const overrideKey = `VITE_OVERRIDE_${key.toUpperCase()}`;
-  const overrideValue = import.meta.env[overrideKey];
+  const overrideValue = ENV_OVERRIDES[key];
 
   if (overrideValue !== undefined) {
     if (typeof defaultValueType === "boolean") {
@@ -143,7 +159,7 @@ export function getConfig<K extends RemoteConfigKey>(
         return JSON.parse(overrideValue) as RemoteConfigValues[K];
       } catch {
         console.warn(
-          `Invalid JSON for env override "${overrideKey}", ignoring override`,
+          `Invalid JSON for env override "${key}", ignoring override`,
         );
       }
     } else {
